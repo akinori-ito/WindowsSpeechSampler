@@ -1,0 +1,8 @@
+# Build outputs
+/EnglishSpeechSampler.exe
+/EnglishSpeechSampler.pdb
+/bin/
+/obj/
+
+# WAV exports saved in the project root
+/*.wav
