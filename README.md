@@ -1,20 +1,29 @@
-# English Speech Sampler
+# Windows Speech Sampler
 
-Windows Speech API（SAPI）を使って、英文を読み上げるデスクトップアプリです。講義スライドや教材に使う音声を試聴し、WAVとして保存できます。
+Windows Speech API（SAPI）を使う読み上げアプリです。PC にインストールされている SAPI 音声を選び、読み上げを試聴したり WAV に保存したりできます。
 
 ## 動作環境
 
-- 64ビット版Windowsと .NET Framework 4.x
-- Windows SAPIから利用できる英語音声。Microsoft Zira Desktop（米国英語）で動作確認済みです。
+- 64 ビット版 Windows と .NET Framework 4.x
+- 64 ビットの Windows SAPI から利用できる音声
 
 ## 使い方
 
-1. `EnglishSpeechSampler.exe` を起動し、読み上げたい英文を入力します。
-2. 英語音声、読み上げ速度、音量を選びます。速度は `0` が標準で、負の値で遅く、正の値で速くなります。
+1. `EnglishSpeechSampler.exe` を起動し、**音声**の一覧から使いたい音声を選びます。
+2. 選んだ音声の言語でテキストを入力し、読み上げ速度と音量を調整します。速度は `0` が標準で、負の値で遅く、正の値で速くなります。
 3. **試聴**で読み上げ、**停止**で中断できます。
 4. **WAVに保存**を押し、保存先を指定します。出力はPCM 44.1 kHz、16 bit、モノラルです。
 
-音声一覧には、このPCでSAPIから利用できる英語音声が表示されます。一覧が空の場合は、Windowsの音声設定で英語の音声パッケージを確認してください。
+起動時に、この PC の 64 ビット SAPI が認識する音声をすべて読み込みます。言語情報を取得できる音声には、名前の末尾に言語・地域タグを表示します。確認した音声は Microsoft Zira Desktop（米国英語、`en-US`）、Microsoft Haruka Desktop（日本語、`ja-JP`）、Microsoft Huihui Desktop（簡体字中国語・中国大陸、`zh-CN`）です。
+
+## Windows 11 で音声パッケージを追加する
+
+1. **設定 → 時刻と言語 → 音声認識**を開きます。`Win + R` で `ms-settings:speech` を実行しても開けます。
+2. **音声の管理 → 音声を追加**を選び、必要な言語と地域を検索します。簡体字中国語なら `中文` を検索し、**簡体中国語（中国大陸）**を選びます。
+3. **追加**を押してインストールを待ちます。**インストールされている音声パッケージ**に言語が表示されることを確認します。表示が更新されないときは、設定アプリを開き直します。
+4. Speech Sampler を起動し直し、新しい音声が一覧に表示されることを確認します。
+
+このアプリの一覧には、追加した音声のうち 64 ビット SAPI に登録された音声が表示されます。ナレーター専用の自然な音声（Microsoft Xiaoxiao (Natural) など）は、ナレーターの設定で選択できます。[Microsoft の対応言語と音声の案内](https://support.microsoft.com/ja-jp/accessibility/windows/narrator/appendix-a-supported-languages-and-voices)
 
 ## ソースからビルド
 

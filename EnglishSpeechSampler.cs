@@ -42,10 +42,8 @@ namespace EnglishSpeechSampler
         private const int SpeakPlainText = 16;
         private const int CreateWaveStream = 3;
         private const int Pcm44100Hz16BitMono = 34;
-        private const int PrimaryLanguageMask = 0x03ff;
-        private const int EnglishLanguageId = 0x09;
 
-        public static List<VoiceChoice> EnglishVoices()
+        public static List<VoiceChoice> InstalledVoices()
         {
             var result = new List<VoiceChoice>();
             dynamic voice = Create("SpVoice");
@@ -59,13 +57,11 @@ namespace EnglishSpeechSampler
                     dynamic token = tokens.Item(index);
                     try
                     {
-                        string languages = token.GetAttribute("Language");
-                        if (HasEnglishLanguage(languages))
-                            result.Add(new VoiceChoice((string)token.Id, (string)token.GetDescription(0)));
+                        result.Add(new VoiceChoice((string)token.Id, DescribeVoice((object)token)));
                     }
                     catch (COMException)
                     {
-                        // An incomplete voice registration may omit the language attribute.
+                        // An incomplete registration may lack a usable token ID or description.
                     }
                     finally { Release(token); }
                 }
@@ -78,16 +74,33 @@ namespace EnglishSpeechSampler
             return result;
         }
 
-        private static bool HasEnglishLanguage(string languages)
+        private static string DescribeVoice(dynamic token)
         {
+            string name = token.GetDescription(0);
+            string languages;
+            try { languages = token.GetAttribute("Language"); }
+            catch (COMException) { return name; }
+            if (string.IsNullOrEmpty(languages))
+                return name;
+
+            var tags = new List<string>();
             foreach (string value in languages.Split(';'))
             {
                 int id;
-                if (int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out id)
-                    && (id & PrimaryLanguageMask) == EnglishLanguageId)
-                    return true;
+                if (!int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out id))
+                    continue;
+                try
+                {
+                    string tag = CultureInfo.GetCultureInfo(id).Name;
+                    if (tag.Length > 0 && !tags.Contains(tag))
+                        tags.Add(tag);
+                }
+                catch (CultureNotFoundException)
+                {
+                    // The voice remains selectable even if a language tag is unavailable.
+                }
             }
-            return false;
+            return tags.Count > 0 ? name + " [" + string.Join(", ", tags) + "]" : name;
         }
 
         public static object CreateVoice(VoiceChoice selection, int rate, int volume)
@@ -138,7 +151,7 @@ namespace EnglishSpeechSampler
             int rate, int volume, string text)
         {
             string temporary = Path.Combine(Path.GetDirectoryName(destination),
-                ".english-tts-" + Guid.NewGuid().ToString("N") + ".wav");
+                ".speech-tts-" + Guid.NewGuid().ToString("N") + ".wav");
             try
             {
                 SynthesizeWave(temporary, selection, rate, volume, text);
@@ -213,7 +226,7 @@ namespace EnglishSpeechSampler
 
         public SpeechForm()
         {
-            Text = "英語音声サンプル";
+            Text = "音声サンプル";
             Font = new Font("Yu Gothic UI", 10.5f);
             ForeColor = Ink;
             BackColor = Color.FromArgb(246, 249, 248);
@@ -236,7 +249,7 @@ namespace EnglishSpeechSampler
             Controls.Add(layout);
 
             var heading = new Label();
-            heading.Text = "英語音声サンプル";
+            heading.Text = Text;
             heading.Font = new Font(Font.FontFamily, 20, FontStyle.Bold);
             heading.TextAlign = ContentAlignment.MiddleLeft;
             heading.Dock = DockStyle.Fill;
@@ -260,12 +273,12 @@ namespace EnglishSpeechSampler
             volume.Minimum = 0;
             volume.Maximum = 100;
             volume.Value = 100;
-            settings.Controls.Add(Field("英語音声", voices), 0, 0);
+            settings.Controls.Add(Field("音声", voices), 0, 0);
             settings.Controls.Add(Field("読み上げ速度", rate), 1, 0);
             settings.Controls.Add(Field("音量 (%)", volume), 2, 0);
 
             var scriptLabel = new Label();
-            scriptLabel.Text = "読み上げる英文";
+            scriptLabel.Text = "読み上げるテキスト";
             scriptLabel.AutoSize = true;
             scriptLabel.Anchor = AnchorStyles.Left;
             layout.Controls.Add(scriptLabel, 0, 2);
@@ -344,7 +357,7 @@ namespace EnglishSpeechSampler
         {
             try
             {
-                foreach (VoiceChoice choice in Sapi.EnglishVoices())
+                foreach (VoiceChoice choice in Sapi.InstalledVoices())
                     voices.Items.Add(choice);
                 if (voices.Items.Count > 0)
                 {
@@ -353,7 +366,7 @@ namespace EnglishSpeechSampler
                 }
                 else
                 {
-                    status.Text = "英語のSAPI音声が見つかりません。Windowsの音声設定を確認してください。";
+                    status.Text = "SAPI音声が見つかりません。Windowsの音声設定を確認してください。";
                 }
             }
             catch (Exception error) { ShowError("Windows SAPIを初期化できませんでした。", error); }
@@ -430,10 +443,10 @@ namespace EnglishSpeechSampler
         {
             using (var dialog = new SaveFileDialog())
             {
-                dialog.Title = "英語音声をWAVとして保存";
+                dialog.Title = "音声をWAVとして保存";
                 dialog.Filter = "WAV 音声 (*.wav)|*.wav";
                 dialog.DefaultExt = "wav";
-                dialog.FileName = "english-sample.wav";
+                dialog.FileName = "speech-sample.wav";
                 dialog.RestoreDirectory = true;
                 if (dialog.ShowDialog(this) == DialogResult.OK)
                     BeginWaveExport(dialog.FileName, File.Exists(dialog.FileName));
